@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TaskFlow — Team Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #13131a;
+  --surface2: #1c1c28;
+  --border: #2a2a3d;
+  --accent: #7c3aed;
+  --accent2: #06b6d4;
+  --accent3: #f59e0b;
+  --text: #e2e8f0;
+  --muted: #64748b;
+  --danger: #ef4444;
+  --success: #10b981;
+  --warn: #f59e0b;
+  --radius: 8px;
+  --font-display: 'Syne', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-display);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Grid noise texture */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image:
+    linear-gradient(var(--border) 1px, transparent 1px),
+    linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 40px 40px;
+  opacity: 0.15;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── Header ─────────────────────────────────────────────────────────────── */
+header {
+  position: relative; z-index: 10;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 1.25rem 2rem;
+  border-bottom: 1px solid var(--border);
+  background: rgba(10,10,15,0.9);
+  backdrop-filter: blur(12px);
+}
+
+.logo {
+  display: flex; align-items: center; gap: .75rem;
+}
+.logo-icon {
+  width: 36px; height: 36px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.1rem;
+}
+.logo h1 {
+  font-size: 1.4rem; font-weight: 800; letter-spacing: -.5px;
+}
+.logo span { color: var(--accent2); }
+
+nav { display: flex; gap: .25rem; }
+
+.nav-btn {
+  padding: .5rem 1.1rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--muted);
+  font-family: var(--font-display);
+  font-size: .85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .2s;
+  letter-spacing: .3px;
+}
+.nav-btn:hover { color: var(--text); border-color: var(--border); }
+.nav-btn.active {
+  color: var(--text);
+  background: var(--surface2);
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(124,58,237,.3);
+}
+
+.header-actions { display: flex; gap: .75rem; }
+
+/* ─── Layout ─────────────────────────────────────────────────────────────── */
+main {
+  position: relative; z-index: 1;
+  padding: 1.75rem 2rem;
+  max-width: 1400px;
+  margin: 0 auto;
+}
+
+.view { display: none; }
+.view.active { display: block; }
+
+/* ─── Stat Cards ─────────────────────────────────────────────────────────── */
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.25rem 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::after {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent-color, var(--accent));
+}
+.stat-card .label {
+  font-family: var(--font-mono);
+  font-size: .68rem;
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: .5rem;
+}
+.stat-card .value {
+  font-size: 2rem;
+  font-weight: 800;
+  line-height: 1;
+}
+.stat-card .sub {
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  color: var(--muted);
+  margin-top: .4rem;
+}
+
+/* ─── Section Title ──────────────────────────────────────────────────────── */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: .5px;
+  display: flex; align-items: center; gap: .5rem;
+  color: var(--text);
+}
+.section-title::before {
+  content: '';
+  display: inline-block;
+  width: 3px; height: 16px;
+  background: linear-gradient(var(--accent), var(--accent2));
+  border-radius: 2px;
+}
+
+/* ─── Buttons ────────────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex; align-items: center; gap: .45rem;
+  padding: .55rem 1.1rem;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: .82rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all .15s;
+  letter-spacing: .2px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: #fff;
+}
+.btn-primary:hover { background: #6d28d9; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(124,58,237,.4); }
+.btn-ghost {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.btn-ghost:hover { color: var(--text); border-color: var(--accent); }
+.btn-danger {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+}
+.btn-danger:hover { background: var(--danger); color: #fff; }
+.btn-sm { padding: .35rem .75rem; font-size: .75rem; }
+
+/* ─── Table ──────────────────────────────────────────────────────────────── */
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.filter-bar {
+  display: flex; gap: .75rem; align-items: center;
+  padding: .9rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+  flex-wrap: wrap;
+}
+
+.filter-bar select,
+.filter-bar input {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: .4rem .75rem;
+  border-radius: var(--radius);
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  outline: none;
+  cursor: pointer;
+}
+.filter-bar select:focus,
+.filter-bar input:focus { border-color: var(--accent); }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+thead tr {
+  background: var(--surface2);
+}
+th {
+  padding: .85rem 1rem;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  white-space: nowrap;
+}
+th:hover { color: var(--text); }
+th .sort-icon { margin-left: .3rem; }
+td {
+  padding: .85rem 1rem;
+  font-size: .875rem;
+  border-bottom: 1px solid rgba(42,42,61,.6);
+  vertical-align: middle;
+}
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(124,58,237,.05); }
+
+.badge {
+  display: inline-flex; align-items: center; gap: .3rem;
+  padding: .25rem .65rem;
+  border-radius: 20px;
+  font-family: var(--font-mono);
+  font-size: .7rem;
+  font-weight: 700;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+}
+.badge-todo     { background: rgba(100,116,139,.2); color: #94a3b8; }
+.badge-progress { background: rgba(6,182,212,.15);  color: var(--accent2); }
+.badge-review   { background: rgba(245,158,11,.15); color: var(--accent3); }
+.badge-done     { background: rgba(16,185,129,.15); color: var(--success); }
+
+.badge-low      { background: rgba(16,185,129,.15); color: var(--success); }
+.badge-medium   { background: rgba(245,158,11,.15); color: var(--accent3); }
+.badge-high     { background: rgba(239,68,68,.15);  color: #f87171; }
+.badge-critical { background: rgba(239,68,68,.35);  color: #fca5a5; }
+
+.member-chip {
+  display: inline-flex; align-items: center; gap: .4rem;
+  font-size: .82rem;
+}
+.member-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.avatar {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: .75rem;
+  font-weight: 700;
+  color: #fff;
+  flex-shrink: 0;
+}
+.time-chip {
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  color: var(--muted);
+}
+
+.row-actions { display: flex; gap: .4rem; opacity: 0; transition: opacity .15s; }
+tr:hover .row-actions { opacity: 1; }
+
+/* ─── Modal ──────────────────────────────────────────────────────────────── */
+.modal-backdrop {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  backdrop-filter: blur(4px);
+  z-index: 100;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.modal-backdrop.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 2rem;
+  width: min(520px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 25px 60px rgba(0,0,0,.6);
+  animation: slideUp .2s ease;
+}
+@keyframes slideUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to   { transform: translateY(0);    opacity: 1; }
+}
+.modal h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: .5rem;
+}
+.form-group {
+  margin-bottom: 1.1rem;
+}
+.form-group label {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: .72rem;
+  color: var(--muted);
+  letter-spacing: .8px;
+  text-transform: uppercase;
+  margin-bottom: .45rem;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: .65rem .9rem;
+  border-radius: var(--radius);
+  font-family: var(--font-display);
+  font-size: .875rem;
+  outline: none;
+  transition: border-color .15s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,58,237,.15); }
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.modal-footer {
+  display: flex; justify-content: flex-end; gap: .75rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+/* ─── Timer Bar ──────────────────────────────────────────────────────────── */
+.timer-bar {
+  background: linear-gradient(90deg, rgba(124,58,237,.15), rgba(6,182,212,.1));
+  border: 1px solid rgba(124,58,237,.3);
+  border-radius: var(--radius);
+  padding: .75rem 1.25rem;
+  display: flex; align-items: center; gap: 1rem;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+.timer-display {
+  font-family: var(--font-mono);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent2);
+  letter-spacing: 2px;
+  min-width: 100px;
+}
+.timer-label { font-size: .85rem; color: var(--muted); flex: 1; }
+.timer-dot {
+  width: 8px; height: 8px;
+  background: var(--success);
+  border-radius: 50%;
+  animation: pulse 1.2s ease-in-out infinite;
+}
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+
+/* ─── Charts View ────────────────────────────────────────────────────────── */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+  gap: 1.5rem;
+}
+.chart-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+}
+.chart-card h3 {
+  font-size: .95rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  color: var(--text);
+}
+.chart-container { position: relative; }
+
+/* ─── Members View ───────────────────────────────────────────────────────── */
+.members-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.member-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: border-color .2s, transform .2s;
+}
+.member-card:hover { border-color: var(--member-color, var(--accent)); transform: translateY(-2px); }
+.member-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0;
+  height: 3px;
+  background: var(--member-color, var(--accent));
+}
+.member-card .big-avatar {
+  width: 52px; height: 52px;
+  border-radius: 16px;
+  font-size: 1.3rem;
+  font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff;
+  margin-bottom: 1rem;
+}
+.member-card h3 { font-size: 1.1rem; font-weight: 700; }
+.member-card .role { font-family: var(--font-mono); font-size: .72rem; color: var(--muted); margin-top: .2rem; }
+.member-card .stats {
+  display: flex; gap: 1.5rem;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+.member-card .stat { text-align: center; }
+.member-card .stat .n { font-size: 1.4rem; font-weight: 800; }
+.member-card .stat .l { font-family: var(--font-mono); font-size: .65rem; color: var(--muted); }
+
+/* ─── Empty State ────────────────────────────────────────────────────────── */
+.empty {
+  text-align: center;
+  padding: 4rem 2rem;
+  color: var(--muted);
+}
+.empty .icon { font-size: 2.5rem; margin-bottom: 1rem; }
+.empty p { font-size: .95rem; }
+
+/* ─── Color Picker Row ───────────────────────────────────────────────────── */
+.color-row {
+  display: flex; gap: .5rem; flex-wrap: wrap;
+}
+.color-swatch {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform .15s;
+}
+.color-swatch:hover,
+.color-swatch.selected { border-color: #fff; transform: scale(1.15); }
+
+/* ─── Timelog section ────────────────────────────────────────────────────── */
+.log-list { list-style: none; }
+.log-item {
+  display: flex; align-items: center; gap: .75rem;
+  padding: .65rem 0;
+  border-bottom: 1px solid rgba(42,42,61,.5);
+  font-size: .83rem;
+}
+.log-item:last-child { border-bottom: none; }
+.log-time { font-family: var(--font-mono); color: var(--accent2); font-size: .75rem; min-width: 80px; }
+.log-dur  { font-family: var(--font-mono); color: var(--muted); font-size: .75rem; margin-left: auto; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ─── Header ─────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <h1>Task<span>Flow</span></h1>
+  </div>
+  <nav>
+    <button class="nav-btn active" onclick="switchView('tasks')">📋 Tasks</button>
+    <button class="nav-btn" onclick="switchView('timesheet')">⏱ Timesheet</button>
+    <button class="nav-btn" onclick="switchView('charts')">📊 Charts</button>
+    <button class="nav-btn" onclick="switchView('members')">👥 Members</button>
+  </nav>
+  <div class="header-actions">
+    <button class="btn btn-ghost btn-sm" onclick="openTimerModal()">▶ Log Time</button>
+    <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ New Task</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ─── TASKS VIEW ──────────────────────────────────────────────────────────── -->
+<div id="view-tasks" class="view active">
+  <div class="stats-row" id="stats-row"></div>
+
+  <div class="section-header">
+    <span class="section-title">All Tasks</span>
+    <button class="btn btn-primary btn-sm" onclick="openTaskModal()">+ New Task</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="filter-bar">
+      <input type="text" id="search" placeholder="🔍  Search tasks…" oninput="renderTasks()"/>
+      <select id="filter-status" onchange="renderTasks()">
+        <option value="">All Status</option>
+        <option value="todo">To Do</option>
+        <option value="in_progress">In Progress</option>
+        <option value="review">Review</option>
+        <option value="done">Done</option>
+      </select>
+      <select id="filter-priority" onchange="renderTasks()">
+        <option value="">All Priority</option>
+        <option value="low">Low</option>
+        <option value="medium">Medium</option>
+        <option value="high">High</option>
+        <option value="critical">Critical</option>
+      </select>
+      <select id="filter-member" onchange="renderTasks()">
+        <option value="">All Members</option>
+      </select>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('title')">Task <span class="sort-icon">↕</span></th>
+          <th onclick="sortBy('assignedTo')">Assigned To</th>
+          <th onclick="sortBy('status')">Status</th>
+          <th onclick="sortBy('priority')">Priority</th>
+          <th onclick="sortBy('dueDate')">Due Date</th>
+          <th>Time Logged</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tasks-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ─── TIMESHEET VIEW ──────────────────────────────────────────────────────── -->
+<div id="view-timesheet" class="view">
+  <div id="active-timer-bar" style="display:none"></div>
+
+  <div class="section-header">
+    <span class="section-title">Time Logs</span>
+    <div style="display:flex;gap:.5rem">
+      <select id="ts-filter-member" onchange="renderTimesheet()" style="background:var(--surface2);border:1px solid var(--border);color:var(--text);padding:.4rem .75rem;border-radius:var(--radius);font-family:var(--font-mono);font-size:.78rem;outline:none">
+        <option value="">All Members</option>
+      </select>
+      <button class="btn btn-primary btn-sm" onclick="openTimerModal()">▶ Log Time</button>
+    </div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Task</th>
+          <th>Start</th>
+          <th>End</th>
+          <th>Duration</th>
+          <th>Note</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="timesheet-tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ─── CHARTS VIEW ─────────────────────────────────────────────────────────── -->
+<div id="view-charts" class="view">
+  <div class="section-header">
+    <span class="section-title">Time Analytics</span>
+    <button class="btn btn-ghost btn-sm" onclick="loadCharts()">↺ Refresh</button>
+  </div>
+  <div class="charts-grid" id="charts-grid"></div>
+</div>
+
+<!-- ─── MEMBERS VIEW ────────────────────────────────────────────────────────── -->
+<div id="view-members" class="view">
+  <div class="section-header">
+    <span class="section-title">Team Members</span>
+    <button class="btn btn-primary btn-sm" onclick="openMemberModal()">+ Add Member</button>
+  </div>
+  <div class="members-grid" id="members-grid"></div>
+</div>
+
+</main>
+
+<!-- ─── TASK MODAL ─────────────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="task-modal">
+  <div class="modal">
+    <h2>📋 <span id="task-modal-title">New Task</span></h2>
+    <div class="form-group">
+      <label>Title *</label>
+      <input type="text" id="t-title" placeholder="What needs to be done?"/>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="t-desc" placeholder="Details, context, acceptance criteria…"></textarea>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Assigned To</label>
+        <select id="t-member"></select>
+      </div>
+      <div class="form-group">
+        <label>Status</label>
+        <select id="t-status">
+          <option value="todo">To Do</option>
+          <option value="in_progress">In Progress</option>
+          <option value="review">Review</option>
+          <option value="done">Done</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Priority</label>
+        <select id="t-priority">
+          <option value="low">Low</option>
+          <option value="medium" selected>Medium</option>
+          <option value="high">High</option>
+          <option value="critical">Critical</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Due Date</label>
+        <input type="date" id="t-due"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Estimated Hours</label>
+      <input type="number" id="t-est" placeholder="e.g. 4" min="0" step="0.5"/>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('task-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTask()">Save Task</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── MEMBER MODAL ───────────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="member-modal">
+  <div class="modal">
+    <h2>👤 <span id="member-modal-title">Add Member</span></h2>
+    <div class="form-group">
+      <label>Full Name *</label>
+      <input type="text" id="m-name" placeholder="e.g. Priya Sharma"/>
+    </div>
+    <div class="form-group">
+      <label>Role / Title</label>
+      <input type="text" id="m-role" placeholder="e.g. Frontend Developer"/>
+    </div>
+    <div class="form-group">
+      <label>Colour</label>
+      <div class="color-row" id="color-swatches"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('member-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveMember()">Save Member</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── TIMER MODAL ────────────────────────────────────────────────────────── -->
+<div class="modal-backdrop" id="timer-modal">
+  <div class="modal">
+    <h2>⏱ Log Time</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Member *</label>
+        <select id="l-member"></select>
+      </div>
+      <div class="form-group">
+        <label>Task *</label>
+        <select id="l-task"></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Start Time *</label>
+        <input type="datetime-local" id="l-start"/>
+      </div>
+      <div class="form-group">
+        <label>End Time</label>
+        <input type="datetime-local" id="l-end"/>
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Note</label>
+      <input type="text" id="l-note" placeholder="What was done?"/>
+    </div>
+    <div style="display:flex;align-items:center;gap:.75rem;padding:.75rem;background:var(--surface2);border-radius:var(--radius);margin-bottom:.5rem">
+      <span style="font-size:.82rem;color:var(--muted)">Or use the live timer:</span>
+      <button class="btn btn-ghost btn-sm" id="live-timer-btn" onclick="toggleLiveTimer()">▶ Start Timer</button>
+      <span id="live-clock" style="font-family:var(--font-mono);color:var(--accent2);font-size:1.1rem;min-width:80px"></span>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('timer-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveLog()">Save Log</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── State ──────────────────────────────────────────────────────────────────
+let members = [], tasks = [], timelogs = [];
+let editingTaskId = null, editingMemberId = null;
+let sortKey = 'createdAt', sortAsc = true;
+let liveTimerInterval = null, liveTimerStart = null;
+const COLORS = ['#7c3aed','#06b6d4','#f59e0b','#10b981','#ef4444','#ec4899','#8b5cf6','#14b8a6','#f97316','#3b82f6'];
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+async function init() {
+  await Promise.all([fetchMembers(), fetchTasks(), fetchLogs()]);
+  renderStats();
+  renderTasks();
+  renderMemberFilters();
+  buildColorSwatches();
+}
+
+async function fetchMembers() {
+  const r = await fetch('/api/members');
+  members = await r.json();
+}
+async function fetchTasks() {
+  const r = await fetch('/api/tasks');
+  tasks = await r.json();
+}
+async function fetchLogs() {
+  const r = await fetch('/api/timelogs');
+  timelogs = await r.json();
+}
+
+// ─── View switch ─────────────────────────────────────────────────────────────
+function switchView(name) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-' + name).classList.add('active');
+  event.target.classList.add('active');
+  if (name === 'timesheet') renderTimesheet();
+  if (name === 'charts')    loadCharts();
+  if (name === 'members')   renderMembers();
+}
+
+// ─── Stats ───────────────────────────────────────────────────────────────────
+function renderStats() {
+  const total    = tasks.length;
+  const done     = tasks.filter(t => t.status === 'done').length;
+  const active   = tasks.filter(t => t.status === 'in_progress').length;
+  const overdue  = tasks.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'done').length;
+  const loggedH  = totalHours(timelogs.filter(l => l.endTime));
+
+  const cards = [
+    { label:'Total Tasks', value: total, sub: `${done} completed`, color: 'var(--accent)' },
+    { label:'In Progress', value: active, sub: 'active now', color: 'var(--accent2)' },
+    { label:'Overdue',     value: overdue, sub: 'need attention', color: 'var(--danger)' },
+    { label:'Hours Logged',value: Math.round(loggedH * 10) / 10 + 'h', sub: `across ${members.length} members`, color: 'var(--success)' },
+  ];
+
+  document.getElementById('stats-row').innerHTML = cards.map(c => `
+    <div class="stat-card" style="--accent-color:${c.color}">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+      <div class="sub">${c.sub}</div>
+    </div>`).join('');
+}
+
+function totalHours(logs) {
+  return logs.reduce((s, l) => {
+    if (!l.endTime) return s;
+    return s + (new Date(l.endTime) - new Date(l.startTime)) / 3600000;
+  }, 0);
+}
+
+// ─── Tasks table ─────────────────────────────────────────────────────────────
+function sortBy(key) {
+  if (sortKey === key) sortAsc = !sortAsc;
+  else { sortKey = key; sortAsc = true; }
+  renderTasks();
+}
+
+function renderTasks() {
+  const q  = document.getElementById('search').value.toLowerCase();
+  const st = document.getElementById('filter-status').value;
+  const pr = document.getElementById('filter-priority').value;
+  const mb = document.getElementById('filter-member').value;
+
+  let filtered = tasks.filter(t => {
+    if (q  && !t.title.toLowerCase().includes(q) && !t.description.toLowerCase().includes(q)) return false;
+    if (st && t.status !== st) return false;
+    if (pr && t.priority !== pr) return false;
+    if (mb && t.assignedTo !== mb) return false;
+    return true;
+  });
+
+  filtered.sort((a, b) => {
+    let va = a[sortKey] || '', vb = b[sortKey] || '';
+    if (va < vb) return sortAsc ? -1 : 1;
+    if (va > vb) return sortAsc ?  1 : -1;
+    return 0;
+  });
+
+  const tbody = document.getElementById('tasks-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="icon">📭</div><p>No tasks found</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = filtered.map(t => {
+    const member = members.find(m => m.id === t.assignedTo);
+    const logged = totalHours(timelogs.filter(l => l.taskId === t.id && l.endTime));
+    const due    = t.dueDate ? new Date(t.dueDate).toLocaleDateString('en-IN', {day:'2-digit',month:'short'}) : '—';
+    const isOver = t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'done';
+
+    return `<tr>
+      <td>
+        <div style="font-weight:600;max-width:220px">${esc(t.title)}</div>
+        ${t.description ? `<div style="font-size:.75rem;color:var(--muted);margin-top:.2rem">${esc(t.description.slice(0,60))}${t.description.length>60?'…':''}</div>` : ''}
+      </td>
+      <td>${member ? `<div class="member-chip"><div class="avatar" style="background:${member.color}">${initials(member.name)}</div>${esc(member.name)}</div>` : '<span style="color:var(--muted)">Unassigned</span>'}</td>
+      <td><span class="badge badge-${t.status.replace('_','-')}">${statusLabel(t.status)}</span></td>
+      <td><span class="badge badge-${t.priority}">${t.priority}</span></td>
+      <td><span style="color:${isOver?'var(--danger)':'inherit'}">${due}</span></td>
+      <td><span class="time-chip">${logged > 0 ? (Math.round(logged*10)/10) + 'h' : '—'}${t.estimatedHours ? ' / '+t.estimatedHours+'h' : ''}</span></td>
+      <td>
+        <div class="row-actions">
+          <button class="btn btn-ghost btn-sm" onclick='editTask("${t.id}")'>✏</button>
+          <button class="btn btn-danger btn-sm" onclick='deleteTask("${t.id}")'>✕</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function statusLabel(s) {
+  return {todo:'To Do',in_progress:'In Progress',review:'Review',done:'Done'}[s] || s;
+}
+
+// ─── Members filters ─────────────────────────────────────────────────────────
+function renderMemberFilters() {
+  const opts = `<option value="">Unassigned</option>` + members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+  ['filter-member','t-member','ts-filter-member','l-member'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      const prev = el.value;
+      if (id === 't-member' || id === 'l-member') el.innerHTML = opts;
+      else el.innerHTML = `<option value="">All Members</option>` + members.map(m => `<option value="${m.id}">${esc(m.name)}</option>`).join('');
+      el.value = prev;
+    }
+  });
+  const lTask = document.getElementById('l-task');
+  if (lTask) {
+    const prev = lTask.value;
+    lTask.innerHTML = tasks.map(t => `<option value="${t.id}">${esc(t.title)}</option>`).join('');
+    lTask.value = prev;
+  }
+}
+
+// ─── Timesheet ───────────────────────────────────────────────────────────────
+function renderTimesheet() {
+  const mb = document.getElementById('ts-filter-member').value;
+  let logs = mb ? timelogs.filter(l => l.memberId === mb) : timelogs;
+  logs = [...logs].sort((a, b) => new Date(b.startTime) - new Date(a.startTime));
+
+  const tbody = document.getElementById('timesheet-tbody');
+  if (!logs.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty"><div class="icon">🕐</div><p>No time logs yet. Hit "Log Time" to start tracking.</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = logs.map(l => {
+    const m = members.find(x => x.id === l.memberId);
+    const t = tasks.find(x => x.id === l.taskId);
+    const dur = l.endTime ? durationStr(new Date(l.endTime) - new Date(l.startTime)) : '🟢 Active';
+    return `<tr>
+      <td>${m ? `<div class="member-chip"><div class="avatar" style="background:${m.color}">${initials(m.name)}</div>${esc(m.name)}</div>` : '?'}</td>
+      <td>${t ? esc(t.title) : '<span style="color:var(--muted)">Deleted task</span>'}</td>
+      <td class="time-chip">${fmtDT(l.startTime)}</td>
+      <td class="time-chip">${l.endTime ? fmtDT(l.endTime) : '—'}</td>
+      <td><span style="font-family:var(--font-mono);font-size:.82rem;color:var(--accent2)">${dur}</span></td>
+      <td style="color:var(--muted);font-size:.82rem">${esc(l.note || '')}</td>
+      <td><div class="row-actions"><button class="btn btn-danger btn-sm" onclick='deleteLog("${l.id}")'>✕</button></div></td>
+    </tr>`;
+  }).join('');
+}
+
+// ─── Charts ──────────────────────────────────────────────────────────────────
+let chartInstances = [];
+
+async function loadCharts() {
+  const r = await fetch('/api/analytics');
+  const data = await r.json();
+  chartInstances.forEach(c => c.destroy());
+  chartInstances = [];
+
+  const grid = document.getElementById('charts-grid');
+  grid.innerHTML = '';
+
+  if (!data.length || data.every(d => !d.tasks.length)) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1"><div class="icon">📊</div><p>No time data yet. Start logging time to see charts.</p></div>`;
+    return;
+  }
+
+  // ── Chart 1: Total hours per member (horizontal bar) ──────────────────────
+  const card1 = mkChartCard('Hours per Member');
+  grid.appendChild(card1.el);
+  const ctx1 = card1.ctx;
+  chartInstances.push(new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.member.name),
+      datasets: [{
+        label: 'Total Hours',
+        data: data.map(d => Math.round(d.totalHours * 10) / 10),
+        backgroundColor: data.map(d => d.member.color + 'cc'),
+        borderColor: data.map(d => d.member.color),
+        borderWidth: 2,
+        borderRadius: 6,
+      }]
+    },
+    options: chartOpts('Total Hours Logged')
+  }));
+
+  // ── Chart 2: Stacked bars — member × task ─────────────────────────────────
+  const allTaskIds = [...new Set(data.flatMap(d => d.tasks.map(t => t.taskId)))];
+  const allTaskTitles = allTaskIds.map(tid => {
+    for (const d of data) { const t = d.tasks.find(x => x.taskId === tid); if (t) return t.taskTitle; }
+    return 'Unknown';
+  });
+
+  const card2 = mkChartCard('Hours per Member per Task');
+  grid.appendChild(card2.el);
+  chartInstances.push(new Chart(card2.ctx, {
+    type: 'bar',
+    data: {
+      labels: data.map(d => d.member.name),
+      datasets: allTaskIds.map((tid, i) => ({
+        label: allTaskTitles[i],
+        data: data.map(d => { const t = d.tasks.find(x => x.taskId === tid); return t ? Math.round(t.hours * 10) / 10 : 0; }),
+        backgroundColor: COLORS[i % COLORS.length] + 'bb',
+        borderColor: COLORS[i % COLORS.length],
+        borderWidth: 1,
+        borderRadius: 3,
+      }))
+    },
+    options: { ...chartOpts(''), plugins: { ...chartOpts('').plugins, legend: { labels: { color: '#94a3b8', font: { size: 11 } } } }, scales: { x: { stacked: true, ticks: { color: '#64748b' }, grid: { color: '#2a2a3d' } }, y: { stacked: true, ticks: { color: '#64748b' }, grid: { color: '#2a2a3d' } } } }
+  }));
+
+  // ── Per-member donut charts ───────────────────────────────────────────────
+  data.filter(d => d.tasks.length).forEach(d => {
+    const card = mkChartCard(`${d.member.name} — Task Breakdown`);
+    grid.appendChild(card.el);
+    chartInstances.push(new Chart(card.ctx, {
+      type: 'doughnut',
+      data: {
+        labels: d.tasks.map(t => t.taskTitle),
+        datasets: [{
+          data: d.tasks.map(t => Math.round(t.hours * 10) / 10),
+          backgroundColor: d.tasks.map((_, i) => COLORS[i % COLORS.length] + 'cc'),
+          borderColor: d.tasks.map((_, i) => COLORS[i % COLORS.length]),
+          borderWidth: 2,
+        }]
+      },
+      options: {
+        responsive: true,
+        plugins: {
+          legend: { position: 'bottom', labels: { color: '#94a3b8', font: { size: 11 }, padding: 12 } },
+          tooltip: { callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}h` } }
+        }
+      }
+    }));
+  });
+}
+
+function mkChartCard(title) {
+  const el = document.createElement('div');
+  el.className = 'chart-card';
+  el.innerHTML = `<h3>${title}</h3><div class="chart-container"><canvas></canvas></div>`;
+  return { el, ctx: el.querySelector('canvas').getContext('2d') };
+}
+
+function chartOpts(yLabel) {
+  return {
+    responsive: true,
+    plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => ` ${ctx.parsed.y || ctx.parsed}h` } } },
+    scales: { x: { ticks: { color: '#64748b' }, grid: { color: '#2a2a3d' } }, y: { ticks: { color: '#64748b' }, grid: { color: '#2a2a3d' } } }
+  };
+}
+
+// ─── Members ─────────────────────────────────────────────────────────────────
+function renderMembers() {
+  const grid = document.getElementById('members-grid');
+  if (!members.length) {
+    grid.innerHTML = `<div class="empty"><div class="icon">👥</div><p>No members yet. Add your first team member!</p></div>`;
+    return;
+  }
+  grid.innerHTML = members.map(m => {
+    const mt  = tasks.filter(t => t.assignedTo === m.id);
+    const done = mt.filter(t => t.status === 'done').length;
+    const hrs  = Math.round(totalHours(timelogs.filter(l => l.memberId === m.id && l.endTime)) * 10) / 10;
+    return `<div class="member-card" style="--member-color:${m.color}">
+      <div class="big-avatar" style="background:${m.color}">${initials(m.name)}</div>
+      <h3>${esc(m.name)}</h3>
+      <div class="role">${esc(m.role || 'Team Member')}</div>
+      <div class="stats">
+        <div class="stat"><div class="n">${mt.length}</div><div class="l">Tasks</div></div>
+        <div class="stat"><div class="n">${done}</div><div class="l">Done</div></div>
+        <div class="stat"><div class="n">${hrs}h</div><div class="l">Logged</div></div>
+      </div>
+      <div style="display:flex;gap:.4rem;margin-top:1rem">
+        <button class="btn btn-ghost btn-sm" onclick='editMember("${m.id}")' style="flex:1">Edit</button>
+        <button class="btn btn-danger btn-sm" onclick='deleteMember("${m.id}")'>✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─── Task CRUD ────────────────────────────────────────────────────────────────
+function openTaskModal(id) {
+  editingTaskId = id || null;
+  renderMemberFilters();
+  const t = id ? tasks.find(x => x.id === id) : null;
+  document.getElementById('task-modal-title').textContent = id ? 'Edit Task' : 'New Task';
+  document.getElementById('t-title').value   = t?.title || '';
+  document.getElementById('t-desc').value    = t?.description || '';
+  document.getElementById('t-member').value  = t?.assignedTo || '';
+  document.getElementById('t-status').value  = t?.status || 'todo';
+  document.getElementById('t-priority').value= t?.priority || 'medium';
+  document.getElementById('t-due').value     = t?.dueDate ? t.dueDate.slice(0,10) : '';
+  document.getElementById('t-est').value     = t?.estimatedHours || '';
+  document.getElementById('task-modal').classList.add('open');
+}
+
+async function saveTask() {
+  const payload = {
+    title:          document.getElementById('t-title').value.trim(),
+    description:    document.getElementById('t-desc').value.trim(),
+    assignedTo:     document.getElementById('t-member').value || null,
+    status:         document.getElementById('t-status').value,
+    priority:       document.getElementById('t-priority').value,
+    dueDate:        document.getElementById('t-due').value || null,
+    estimatedHours: parseFloat(document.getElementById('t-est').value) || null,
+  };
+  if (!payload.title) return alert('Title is required');
+
+  if (editingTaskId) {
+    const r = await fetch(`/api/tasks/${editingTaskId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const updated = await r.json();
+    tasks = tasks.map(t => t.id === editingTaskId ? updated : t);
+  } else {
+    const r = await fetch('/api/tasks', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    tasks.push(await r.json());
+  }
+  closeModal('task-modal');
+  renderStats(); renderTasks(); renderMemberFilters();
+}
+
+function editTask(id) { openTaskModal(id); }
+
+async function deleteTask(id) {
+  if (!confirm('Delete this task?')) return;
+  await fetch(`/api/tasks/${id}`, { method: 'DELETE' });
+  tasks = tasks.filter(t => t.id !== id);
+  timelogs = timelogs.filter(l => l.taskId !== id);
+  renderStats(); renderTasks();
+}
+
+// ─── Member CRUD ──────────────────────────────────────────────────────────────
+function openMemberModal(id) {
+  editingMemberId = id || null;
+  const m = id ? members.find(x => x.id === id) : null;
+  document.getElementById('member-modal-title').textContent = id ? 'Edit Member' : 'Add Member';
+  document.getElementById('m-name').value = m?.name || '';
+  document.getElementById('m-role').value = m?.role || '';
+  selectColor(m?.color || COLORS[members.length % COLORS.length]);
+  document.getElementById('member-modal').classList.add('open');
+}
+
+function editMember(id) { openMemberModal(id); }
+
+async function saveMember() {
+  const selected = document.querySelector('.color-swatch.selected');
+  const payload = {
+    name:  document.getElementById('m-name').value.trim(),
+    role:  document.getElementById('m-role').value.trim(),
+    color: selected ? selected.dataset.color : COLORS[0],
+  };
+  if (!payload.name) return alert('Name is required');
+
+  if (editingMemberId) {
+    const r = await fetch(`/api/members/${editingMemberId}`, { method:'PUT', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    const updated = await r.json();
+    members = members.map(m => m.id === editingMemberId ? updated : m);
+  } else {
+    const r = await fetch('/api/members', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+    members.push(await r.json());
+  }
+  closeModal('member-modal');
+  renderMembers(); renderMemberFilters(); renderStats();
+}
+
+async function deleteMember(id) {
+  if (!confirm('Remove this member?')) return;
+  await fetch(`/api/members/${id}`, { method: 'DELETE' });
+  members = members.filter(m => m.id !== id);
+  renderMembers(); renderMemberFilters(); renderStats(); renderTasks();
+}
+
+// ─── Timer / Log ──────────────────────────────────────────────────────────────
+function openTimerModal() {
+  renderMemberFilters();
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  document.getElementById('l-start').value = now.toISOString().slice(0,16);
+  document.getElementById('l-end').value   = '';
+  document.getElementById('l-note').value  = '';
+  document.getElementById('timer-modal').classList.add('open');
+}
+
+function toggleLiveTimer() {
+  if (liveTimerInterval) {
+    clearInterval(liveTimerInterval);
+    liveTimerInterval = null;
+    const endNow = new Date();
+    endNow.setMinutes(endNow.getMinutes() - endNow.getTimezoneOffset());
+    document.getElementById('l-end').value = endNow.toISOString().slice(0,16);
+    document.getElementById('live-timer-btn').textContent = '▶ Start Timer';
+    document.getElementById('live-clock').textContent = '';
+    liveTimerStart = null;
+  } else {
+    liveTimerStart = new Date();
+    const startNow = new Date(liveTimerStart);
+    startNow.setMinutes(startNow.getMinutes() - startNow.getTimezoneOffset());
+    document.getElementById('l-start').value = startNow.toISOString().slice(0,16);
+    document.getElementById('live-timer-btn').textContent = '⏹ Stop';
+    liveTimerInterval = setInterval(() => {
+      const diff = Date.now() - liveTimerStart;
+      document.getElementById('live-clock').textContent = durationStr(diff);
+    }, 1000);
+  }
+}
+
+async function saveLog() {
+  const payload = {
+    memberId:  document.getElementById('l-member').value,
+    taskId:    document.getElementById('l-task').value,
+    startTime: document.getElementById('l-start').value,
+    endTime:   document.getElementById('l-end').value || null,
+    note:      document.getElementById('l-note').value.trim(),
+  };
+  if (!payload.memberId || !payload.taskId || !payload.startTime) return alert('Member, Task and Start Time are required');
+
+  if (liveTimerInterval) { clearInterval(liveTimerInterval); liveTimerInterval = null; }
+
+  const r = await fetch('/api/timelogs', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload) });
+  timelogs.push(await r.json());
+  closeModal('timer-modal');
+  renderStats();
+  if (document.getElementById('view-timesheet').classList.contains('active')) renderTimesheet();
+}
+
+async function deleteLog(id) {
+  await fetch(`/api/timelogs/${id}`, { method: 'DELETE' });
+  timelogs = timelogs.filter(l => l.id !== id);
+  renderTimesheet(); renderStats();
+}
+
+// ─── Colour swatches ──────────────────────────────────────────────────────────
+function buildColorSwatches() {
+  const row = document.getElementById('color-swatches');
+  row.innerHTML = COLORS.map(c => `<div class="color-swatch" data-color="${c}" style="background:${c}" onclick="selectColor('${c}')"></div>`).join('');
+  selectColor(COLORS[0]);
+}
+function selectColor(c) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.toggle('selected', s.dataset.color === c));
+}
+
+// ─── Modal helpers ────────────────────────────────────────────────────────────
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+  if (id === 'timer-modal' && liveTimerInterval) {
+    clearInterval(liveTimerInterval); liveTimerInterval = null;
+    document.getElementById('live-timer-btn').textContent = '▶ Start Timer';
+    document.getElementById('live-clock').textContent = '';
+  }
+}
+document.querySelectorAll('.modal-backdrop').forEach(el => {
+  el.addEventListener('click', e => { if (e.target === el) closeModal(el.id); });
+});
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function initials(name) { return name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase(); }
+function fmtDT(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN',{day:'2-digit',month:'short'}) + ' ' + d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:true});
+}
+function durationStr(ms) {
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000), s = Math.floor((ms % 60000) / 1000);
+  return h > 0 ? `${h}h ${String(m).padStart(2,'0')}m` : `${m}m ${String(s).padStart(2,'0')}s`;
+}
+
+init();
+</script>
+</body>
+</html>
