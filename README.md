@@ -1,4 +1,4 @@
-# ⚡ TaskFlow — Team Task Tracker
+# TaskFlow — Team Task Tracker
 
 A self-hosted, zero-cost task management & time tracking app for your startup.
 Runs on your laptop; accessible by the whole team worldwide via a free Cloudflare tunnel.
@@ -25,7 +25,7 @@ chmod +x start.sh
 
 ---
 
-## ▶️ Every Day — Starting the App
+## Every Day — Starting the App
 
 ```bash
 ./start.sh
@@ -50,6 +50,10 @@ https://random-words-here.trycloudflare.com
 |------------|--------------------------------------------|
 | You (local)| http://localhost:3000                      |
 | Team       | https://xxxx.trycloudflare.com (from terminal) |
+
+or
+
+http://13.20.60.129:3000
 
 The tunnel URL is valid as long as your laptop is on and `start.sh` is running.
 
