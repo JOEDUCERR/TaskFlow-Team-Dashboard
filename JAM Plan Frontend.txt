@@ -1,0 +1,12 @@
+JAM Plan Frontend
+
+1. React setup
+2. Tailwind setup
+3. Routing
+4. Layout system
+5. Dashboard UI
+6. Timesheet table
+7. Task cards
+8. Charts page
+9. State management
+10. API integration later

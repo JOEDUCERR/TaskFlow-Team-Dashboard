@@ -1,0 +1,33 @@
+JAM Plan
+
+Frontend: React or HTML + Tailwind CSS
+
+Backend: Node.js with Express.js
+
+Database: PostgreSQL/SQLite
+users, tasks, task_logs (interconnected tables)
+{
+id, name, email, password_hash, role
+}
+
+Charts: Apache ECharts/Charts.js
+
+Auth: JSW login system
+
+Remote Access: Tailscale or Local Tunnels
+
+Deployment: Docker
+
+Folder Structure:-
+startup-tracker/
+│
+├── frontend/
+│   ├── React
+│
+├── backend/
+│   ├── Express API
+│   ├── SQLite/Postgres
+│
+├── uploads/
+│
+└── docker-compose.yml
